@@ -297,38 +297,44 @@ distclean: clean
 
 .PHONY: install
 install: libmerc mercury
-	mkdir -p $(bindir)
-	$(INSTALL) mercury $(bindir)
-#	$(INSTALL) $(LIBMERC) $(libdir)
+	mkdir -p $(DESTDIR)$(bindir)
+	$(INSTALL) mercury $(DESTDIR)$(bindir)
+#	$(INSTALL) $(LIBMERC) $(DESTDIR)$(libdir)
 	PATH=$(PATH):/sbin ldconfig
-#	setcap cap_net_raw,cap_net_admin,cap_dac_override+eip $(bindir)/mercury
+#	setcap cap_net_raw,cap_net_admin,cap_dac_override+eip $(DESTDIR)$(bindir)/mercury
 	-useradd --system --no-create-home --user-group mercury
-	mkdir -p $(localstatedir)
-	$(INSTALL) -d $(localstatedir) -o mercury -g mercury
+	mkdir -p $(DESTDIR)$(localstatedir)
+	$(INSTALL) -d $(DESTDIR)$(localstatedir) -o mercury -g mercury
 
 .PHONY: install-nonroot
 install-nonroot: mercury
-	mkdir -p $(bindir)
-	$(INSTALL) mercury $(bindir)
-	mkdir -p $(localstatedir)
-	$(INSTALL) -d $(localstatedir)
+	mkdir -p $(DESTDIR)$(bindir)
+	$(INSTALL) mercury $(DESTDIR)$(bindir)
+	mkdir -p $(DESTDIR)$(localstatedir)
+	$(INSTALL) -d $(DESTDIR)$(localstatedir)
 
 .PHONY: install-intercept.so
 install-intercept.so: intercept.so
-	mkdir -p $(interceptdir)
-	chmod o+w $(interceptdir)
-	$(INSTALL) intercept.so $(libdir)
-	@echo "install complete; run 'export LD_PRELOAD=$(libdir)/intercept.so' to perform interception"
+	mkdir -p $(DESTDIR)$(interceptdir)
+	chmod o+w $(DESTDIR)$(interceptdir)
+	$(INSTALL) intercept.so $(DESTDIR)$(libdir)
+	@echo "install complete; run 'export LD_PRELOAD=$(DESTDIR)$(libdir)/intercept.so' to perform interception"
 
 .PHONY: install-certtools
 install-certtools: batch_gcd cert_analyze tls_scanner
-	$(INSTALL) -d $(bindir)
-	$(INSTALL) batch_gcd $(bindir)
-	$(INSTALL) cert_analyze $(bindir)
-	$(INSTALL) tls_scanner $(bindir)
+	$(INSTALL) -d $(DESTDIR)$(bindir)
+	$(INSTALL) batch_gcd $(DESTDIR)$(bindir)
+	$(INSTALL) cert_analyze $(DESTDIR)$(bindir)
+	$(INSTALL) tls_scanner $(DESTDIR)$(bindir)
 
 .PHONY: uninstall
 uninstall:
+	if systemctl is-active --quiet mercury.service; then \
+		systemctl stop mercury.service; \
+	fi
+	if systemctl is-enabled --quiet mercury.service; then \
+		systemctl disable mercury.service; \
+	fi
 	rm -f $(bindir)/mercury
 	rm -f $(libdir)/$(LIBMERC)
 	PATH=$(PATH):/sbin ldconfig
